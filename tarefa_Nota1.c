@@ -127,6 +127,21 @@ int main(void) {
         printf("%3d  %6u  %8.3f\n", r + 1, SEMENTES[r], tins);
     }
 
+    printf("\nCENARIO 2: CRESCENTE\n");
+    printf("exec seed    INS(s)\n");
+
+    for (r = 0; r < NUM_EXEC; r++) {//Faz a ordenação do segundo cenario
+        double tins;
+
+        srand(SEMENTES[r]);
+        gerar_vetor_crescente(base, TAM);
+
+        copiar_vetor(work, base, TAM);
+        tins = insercao(work, TAM);
+
+        printf("%3d  %6u  %8.3f\n", r + 1, SEMENTES[r], tins);
+    }
+
     free(base);
     free(work);
     return 0;
