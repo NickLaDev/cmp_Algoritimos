@@ -63,32 +63,71 @@ void gerar_vetor_crescente(Registro *v, int n) {
     }
 }//Gera os vetores em ordem crescente da Parte 2
 
-int main() {
+
+// ===================== InsertionSort (decrescente) =====================
+
+void copiar_vetor(Registro *dst, const Registro *src, int n) {
+    int i;
+    for (i = 0; i < n; i++) {
+        dst[i] = src[i];
+    }
+}
+
+void troca(Registro *a, Registro *b) {
+    Registro t = *a;
+    *a = *b;
+    *b = t;
+}
+
+double insercao(Registro *v, int n) {
+    clock_t ini = clock();
+
+    int i, j;
+    for (i = 1; i < n; i++) {
+        for (j = i; j > 0; j--) {
+            if (v[j - 1].chave < v[j].chave) {
+                troca(&v[j - 1], &v[j]);
+            } else {
+                break;
+            }
+        }
+    }
+
+    return (double)(clock() - ini) / (double)CLOCKS_PER_SEC;
+}
+
+// ===================== Principal =====================
+int main(void) {
     int r;
 
     Registro *base = (Registro*) malloc(sizeof(Registro) * TAM);
-    if (base == NULL) {
+    Registro *work = (Registro*) malloc(sizeof(Registro) * TAM);
+    if (base == NULL || work == NULL) {
         printf("Erro de alocacao de memoria.\n");
+        free(base);
+        free(work);
         return 1;
     }
 
-    printf("TRABALHO – Preparacao\n");
+    printf("TRABALHO – InsertionSort (decrescente)\n");
     printf("N=%d | execucoes=%d\n\n", TAM, NUM_EXEC);
 
     printf("CENARIO 1: ALEATORIO\n");
+    printf("exec seed    INS(s)\n");
+
     for (r = 0; r < NUM_EXEC; r++) {
+        double tins;
+
         srand(SEMENTES[r]);
         gerar_vetor_aleatorio(base, TAM);
-        printf("  exec %d seed %u: vetor gerado\n", r + 1, SEMENTES[r]);
-    }//Imprime para ver se esta funcionando a geração dos vetores da P1
 
-    printf("\nCENARIO 2: CRESCENTE\n");
-    for (r = 0; r < NUM_EXEC; r++) {
-        srand(SEMENTES[r]);
-        gerar_vetor_crescente(base, TAM);
-        printf("  exec %d seed %u: vetor gerado\n", r + 1, SEMENTES[r]);
-    }//Imprime para ver se esta funcionando a geração dos vetores da P2 (Em ordem crescente)
+        copiar_vetor(work, base, TAM);
+        tins = insercao(work, TAM);
+
+        printf("%3d  %6u  %8.3f\n", r + 1, SEMENTES[r], tins);
+    }
 
     free(base);
+    free(work);
     return 0;
 }
