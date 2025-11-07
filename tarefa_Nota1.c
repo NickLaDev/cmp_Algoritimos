@@ -1,6 +1,7 @@
 /*
   TAREFA NOTA-1 – InsertionSort x QuickSort (ordem decrescente)
   Autor: Nicolas Laredo Alves de Araujo – RA 24001613
+    Autor: Bernardo Duque Souza Atadia - RA 24003650    
 
   - N = 10000
   - 2 execuções por cenário (Aleatório e Crescente)
@@ -90,35 +91,26 @@ double insercao(Registro *v, int n) {
 }
 
 // ===================== QuickSort (pivô LI) =====================
-// Partição no formato do slide (pivô em LI).
-int particao(Registro *v, int LI, int LS) {
+int particao_pivo_LI(Registro *v, int LI, int LS) {
     int e = LI;
-    int d = LS;
+    int s = LS;
     int pivo = v[e].chave;
 
-    while (e < d) {
+    while (e < s) {
         while ((v[e].chave >= pivo) && (e < LS)) e++;
-        while ((v[d].chave  < pivo) && (d > LI)) d--;
-        if (e < d) {
-            Registro aux = v[e];
-            v[e] = v[d];
-            v[d] = aux;
+        while ((v[s].chave < pivo) && (s > LI)) s--;
+        if (e < s) {
+            troca(&v[e], &v[s]);
         }
     }
 
-    {
-        Registro aux = v[LI];
-        v[LI] = v[d];
-        v[d] = aux;
-    }
-
-    return d;
+    troca(&v[LI], &v[s]);
+    return s;
 }
 
-/* Recursiona no lado menor e itera no lado maior (evita pilha profunda). */
 static void qs_li(Registro *v, int LI, int LS) {
     while (LI < LS) {
-        int p = particao(v, LI, LS);
+        int p = particao_pivo_LI(v, LI, LS);
 
         if (p - LI < LS - p) {
             qs_li(v, LI, p - 1);
@@ -136,12 +128,50 @@ double quicksort_li(Registro *v, int n) {
     return (double)(clock() - t) / (double)CLOCKS_PER_SEC;
 }
 
+// ===================== QuickSort (pivô LS) =====================
+int particao_pivo_LS(Registro *v, int LI, int LS) {
+    int e = LI;
+    int s = LS;
+    int pivo = v[s].chave;
+
+    while (e < s) {
+        while ((v[e].chave > pivo) && (e < LS)) e++;
+        while ((v[s].chave <= pivo) && (s > LI)) s--;
+        if (e < s) {
+            troca(&v[e], &v[s]);
+        }
+    }
+
+    troca(&v[LS], &v[e]);
+    return e;
+}
+
+static void qs_ls(Registro *v, int LI, int LS) {
+    while (LI < LS) {
+        int p = particao_pivo_LS(v, LI, LS);
+
+        if (p - LI < LS - p) {
+            qs_ls(v, LI, p - 1);
+            LI = p + 1;
+        } else {
+            qs_ls(v, p + 1, LS);
+            LS = p - 1;
+        }
+    }
+}
+
+double quicksort_ls(Registro *v, int n) {
+    clock_t t = clock();
+    qs_ls(v, 0, n - 1);
+    return (double)(clock() - t) / (double)CLOCKS_PER_SEC;
+}
+
 // ===================== Principal =====================
 int main(void) {
     int r;
 
-    Registro base = (Registro) malloc(sizeof(Registro) * TAM);
-    Registro work = (Registro) malloc(sizeof(Registro) * TAM);
+    Registro *base = (Registro*) malloc(sizeof(Registro) * TAM);
+    Registro *work = (Registro*) malloc(sizeof(Registro) * TAM);
     if (base == NULL || work == NULL) {
         printf("Erro de alocacao de memoria.\n");
         free(base);
@@ -149,15 +179,14 @@ int main(void) {
         return 1;
     }
 
-    printf("TRABALHO – INS x QS (LI)\n");
+    printf("TRABALHO – INS x QS (LI e LS)\n");
     printf("N=%d | execucoes=%d\n\n", TAM, NUM_EXEC);
 
     printf("CENARIO 1: ALEATORIO\n");
-    printf("exec seed    INS(s)     QS_LI(s)\n");
+    printf("exec seed    INS(s)     QS_LI(s)   QS_LS(s)\n");
 
     for (r = 0; r < NUM_EXEC; r++) {
-        double tins;
-        double tli;
+        double tins, tli, tls;
 
         srand(SEMENTES[r]);
         gerar_vetor_aleatorio(base, TAM);
@@ -168,16 +197,18 @@ int main(void) {
         copiar_vetor(work, base, TAM);
         tli = quicksort_li(work, TAM);
 
-        printf("%3d  %6u  %8.3f   %9.6f\n",
-               r + 1, SEMENTES[r], tins, tli);
+        copiar_vetor(work, base, TAM);
+        tls = quicksort_ls(work, TAM);
+
+        printf("%3d  %6u  %8.3f   %9.6f   %9.6f\n",
+               r + 1, SEMENTES[r], tins, tli, tls);
     }
 
     printf("\nCENARIO 2: CRESCENTE\n");
-    printf("exec seed    INS(s)     QS_LI(s)\n");
+    printf("exec seed    INS(s)     QS_LI(s)   QS_LS(s)\n");
 
     for (r = 0; r < NUM_EXEC; r++) {
-        double tins;
-        double tli;
+        double tins, tli, tls;
 
         srand(SEMENTES[r]);
         gerar_vetor_crescente(base, TAM);
@@ -188,11 +219,15 @@ int main(void) {
         copiar_vetor(work, base, TAM);
         tli = quicksort_li(work, TAM);
 
-        printf("%3d  %6u  %8.3f   %9.6f\n",
-               r + 1, SEMENTES[r], tins, tli);
+        copiar_vetor(work, base, TAM);
+        tls = quicksort_ls(work, TAM);
+
+        printf("%3d  %6u  %8.3f   %9.6f   %9.6f\n",
+               r + 1, SEMENTES[r], tins, tli, tls);
     }
 
     free(base);
     free(work);
     return 0;
 }
+
